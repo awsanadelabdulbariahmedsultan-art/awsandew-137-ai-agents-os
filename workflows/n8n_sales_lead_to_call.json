@@ -1,38 +1,72 @@
 {
-  "name": "AWSAN DEW - Inbound Lead to 60s ElevenLabs Call & HubSpot",
-  "meta": {
-    "ip_owner": "ENG.AWSAN ADEL ABDULBARI AHMED SULTAN",
-    "country": "YEMEN",
-    "id": "01010305468",
-    "phone": "00967776633003 - 00967777852433",
-    "email": "AWSAN@AIDB.LOL",
-    "entity": "AWSAN DEW FOR MARKETING SERVICES"
-  },
+  "name": "AWSAN DEW - 60s Lead Callback (Form -> ElevenLabs -> HubSpot)",
   "nodes": [
     {
-      "name": "Typeform Lead Trigger",
-      "type": "n8n-nodes-base.typeformTrigger",
-      "position": [250, 300]
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "awsandew-new-lead",
+        "options": {}
+      },
+      "name": "Lead Form Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
     },
     {
-      "name": "Company Brain Enrich (Claude)",
+      "parameters": {
+        "method": "POST",
+        "url": "https://elevenlabs.io",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "agent_id",
+              "value": "={{$env.ELEVENLABS_SALES_AGENT_ID}}"
+            },
+            {
+              "name": "customer_phone_number",
+              "value": "={{$json.body.phone}}"
+            },
+            {
+              "name": "dynamic_variables",
+              "value": "={\"client_name\": \"{{$json.body.name}}\", \"app_or_company\": \"{{$json.body.company}}\", \"agency\": \"AWSAN DEW FOR MARKETING SERVICES\"}"
+            }
+          ]
+        }
+      },
+      "name": "ElevenLabs 60s Voice Agent",
       "type": "n8n-nodes-base.httpRequest",
-      "position": [480, 300]
+      "typeVersion": 4,
+      "position": [480, 220]
     },
     {
-      "name": "ElevenLabs 60s Voice Callback",
-      "type": "n8n-nodes-base.httpRequest",
-      "position": [720, 300]
-    },
-    {
-      "name": "HubSpot & Cal.com Sync",
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert",
+        "email": "={{$json.body.email}}",
+        "additionalFields": {
+          "firstName": "={{$json.body.name}}",
+          "phone": "={{$json.body.phone}}",
+          "company": "={{$json.body.company}}",
+          "leadStatus": "IN_PROGRESS"
+        }
+      },
+      "name": "Sync Lead to HubSpot CRM",
       "type": "n8n-nodes-base.hubspot",
-      "position": [960, 300]
-    },
-    {
-      "name": "Telegram Owner Notification",
-      "type": "n8n-nodes-base.telegram",
-      "position": [1200, 300]
+      "typeVersion": 2,
+      "position": [480, 400]
     }
-  ]
+  ],
+  "connections": {
+    "Lead Form Webhook": {
+      "main": [
+        [
+          { "node": "ElevenLabs 60s Voice Agent", "type": "main", "index": 0 },
+          { "node": "Sync Lead to HubSpot CRM", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
 }
