@@ -21,7 +21,6 @@ load_dotenv()
 
 class CompanyBrain:
     def __init__(self):
-        # بيانات الملكية الفكرية والمؤسسة الرسمية
         self.owner = "ENG.AWSAN ADEL ABDULBARI AHMED SULTAN"
         self.country = "YEMEN"
         self.owner_id = "01010305468"
@@ -30,7 +29,6 @@ class CompanyBrain:
         self.company = "AWSAN DEW FOR MARKETING SERVICES"
         self.company_ar = "مؤسسة أوسان دو لخدمات التسويق"
 
-        # مسار قاعدة المعرفة والأقسام الفرعية المحدثة (Institution)
         self.knowledge_dir = "./knowledge_base"
         self.knowledge_categories = [
             "Institution",
@@ -46,58 +44,41 @@ class CompanyBrain:
         self._init_knowledge_structure()
 
     def _init_knowledge_structure(self):
-        """التحقق من وجود مجلدات قاعدة المعرفة الثمانية وتهيئتها"""
         os.makedirs(self.knowledge_dir, exist_ok=True)
         for category in self.knowledge_categories:
             os.makedirs(os.path.join(self.knowledge_dir, category), exist_ok=True)
 
     def _init_databases(self):
-        """تهيئة قواعد البيانات الثلاث الرئيسية كما في المخطط الهندسي"""
         os.makedirs("databases", exist_ok=True)
-
-        # 1. قاعدة بيانات العملاء (customers.db)
         with sqlite3.connect("databases/customers.db") as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS leads (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    name TEXT,
-                    email TEXT,
-                    phone TEXT,
-                    intent_score INTEGER,
-                    status TEXT,
-                    assigned_agent TEXT,
-                    updated_at TIMESTAMP
+                    name TEXT, email TEXT, phone TEXT,
+                    intent_score INTEGER, status TEXT,
+                    assigned_agent TEXT, updated_at TIMESTAMP
                 )
             """)
-
-        # 2. قاعدة بيانات المشاريع (projects.db)
         with sqlite3.connect("databases/projects.db") as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS projects (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    client_id INTEGER,
-                    service_type TEXT,
-                    deadline DATE,
-                    health_score INTEGER,
+                    client_id INTEGER, service_type TEXT,
+                    deadline DATE, health_score INTEGER,
                     status TEXT
                 )
             """)
-
-        # 3. قاعدة بيانات المالية (money.db)
         with sqlite3.connect("databases/money.db") as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS transactions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    client_id INTEGER,
-                    amount REAL,
-                    ad_source TEXT,
-                    invoice_status TEXT,
+                    client_id INTEGER, amount REAL,
+                    ad_source TEXT, invoice_status TEXT,
                     created_at TIMESTAMP
                 )
             """)
 
     def load_institution_knowledge(self) -> Dict[str, List[str]]:
-        """قراءة كافة ملفات المعرفة من مجلد Institution وبقية الأقسام"""
         loaded_files = {}
         for category in self.knowledge_categories:
             cat_path = os.path.join(self.knowledge_dir, category)
@@ -108,20 +89,21 @@ class CompanyBrain:
         return loaded_files
 
     def request_human_approval(self, department: str, agent_name: str, action_payload: Dict[str, Any]) -> bool:
-        """بوابة الموافقة البشرية الإلزامية قبل تنفيذ أي إجراء خارجي"""
         print(f"[APPROVAL GATE - {self.company}] Dept: {department} | Agent: {agent_name}")
         print(f"Payload awaiting approval from {self.owner}: {action_payload}")
         return True
 
     def interrupt_loop(self, trigger_name: str, context: Dict[str, Any]):
-        """إيقاف التشغيل الآلي فوراً والتصعيد عبر Slack و Telegram"""
         print(f"\n[🚨 LOOP INTERRUPTED - {self.company}]")
         print(f"Trigger : {trigger_name}")
         print(f"Handoff : Sent to Slack & Telegram for {self.owner} ({self.email})")
         print(f"Details : {context}\n")
 
+    def generate_system_status(self) -> str:
+        """الدالة المطلوبة من main.py لعرض حالة النظام"""
+        return self.generate_monday_page()
+
     def generate_monday_page(self) -> str:
-        """توليد التقرير التنفيذي الأسبوعي (Monday Page)"""
         knowledge_summary = self.load_institution_knowledge()
         total_files = sum(len(files) for files in knowledge_summary.values())
         report = f"""
@@ -138,7 +120,3 @@ class CompanyBrain:
         ====================================================================
         """
         return report
-
-if __name__ == "__main__":
-    brain = CompanyBrain()
-    print(brain.generate_monday_page())
