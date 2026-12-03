@@ -1,0 +1,30 @@
+# ==============================================================================
+# IP OWNER  : ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID: 01010305468
+# ENTITY    : AWSAN DEW FOR MARKETING SERVICES
+# ==============================================================================
+version: '3.8'
+
+services:
+  awsandew-brain:
+    build: .
+    container_name: awsandew_137_agents_os
+    env_file: .env
+    volumes:
+      - ./databases:/app/databases
+      - ./knowledge_base:/app/knowledge_base
+    restart: always
+
+  n8n-orchestrator:
+    image: n8nio/n8n:latest
+    container_name: awsandew_n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=n8n.awsandew.com
+      - WEBHOOK_URL=https://n8n.awsandew.com/
+    volumes:
+      - n8n_data:/home/node/.n8n
+    restart: always
+
+volumes:
+  n8n_data:
