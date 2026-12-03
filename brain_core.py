@@ -13,6 +13,8 @@ COPYRIGHT : © 2026 ENG.AWSAN ADEL ABDULBARI AHMED SULTAN. All Rights Reserved.
 
 import os
 import sqlite3
+import urllib.request
+import urllib.parse
 from datetime import datetime
 from typing import Dict, Any, List
 from dotenv import load_dotenv
@@ -88,16 +90,39 @@ class CompanyBrain:
                 ]
         return loaded_files
 
+    def _send_telegram_alert(self, message: str):
+        """إرسال إشعار فوري إلى حساب المهندس أوسان على تليجرام"""
+        token = os.getenv("TELEGRAM_BOT_TOKEN")
+        chat_id = os.getenv("TELEGRAM_CHAT_ID")
+        if token and chat_id and not token.startswith("your_"):
+            url = f"https://telegram.org{token}/sendMessage"
+            data = urllib.parse.urlencode({"chat_id": chat_id, "text": message}).encode()
+            try:
+                urllib.request.urlopen(url, data=data, timeout=5)
+            except Exception as e:
+                print(f"Telegram alert error: {e}")
+
     def request_human_approval(self, department: str, agent_name: str, action_payload: Dict[str, Any]) -> bool:
-        print(f"[APPROVAL GATE - {self.company}] Dept: {department} | Agent: {agent_name}")
-        print(f"Payload awaiting approval from {self.owner}: {action_payload}")
+        msg = (
+            f"🔔 [APPROVAL GATE - {self.company}]\n"
+            f"Dept: {department}\n"
+            f"Agent: {agent_name}\n"
+            f"Details: {action_payload}\n\n"
+            f"Awaiting approval from {self.owner}."
+        )
+        print(msg)
+        self._send_telegram_alert(msg)
         return True
 
     def interrupt_loop(self, trigger_name: str, context: Dict[str, Any]):
-        print(f"\n[🚨 LOOP INTERRUPTED - {self.company}]")
-        print(f"Trigger : {trigger_name}")
-        print(f"Handoff : Sent to Slack & Telegram for {self.owner} ({self.email})")
-        print(f"Details : {context}\n")
+        msg = (
+            f"🚨 [LOOP INTERRUPTED - {self.company}]\n"
+            f"Trigger: {trigger_name}\n"
+            f"Owner: {self.owner}\n"
+            f"Details: {context}"
+        )
+        print(msg)
+        self._send_telegram_alert(msg)
 
     def generate_system_status(self) -> str:
         """الدالة المطلوبة من main.py لعرض حالة النظام"""
