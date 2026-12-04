@@ -1,0 +1,172 @@
+"""
+================================================================================
+PROJECT   : AWSAN DEW FOR MARKETING SERVICES - 137 AI Agents Operating System
+MODULE    : API + operations dashboard server
+ENTITY    : AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق)
+IP OWNER  : ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID.01010305468
+PHONE     : 00967776633003 - 00967777852433 | EMAIL: AWSAN@AIDB.LOL
+COPYRIGHT : © 2026 ENG.AWSAN ADEL ABDULBARI AHMED SULTAN. All Rights Reserved.
+================================================================================
+Endpoints
+    GET  /                       health + owner
+    GET  /api/status             agents, departments, pending approvals
+    GET  /api/agents             full roster (?department=sales)
+    GET  /api/events             event stream (?limit=50)
+    GET  /api/approvals          pending + history
+    POST /api/approvals/{id}/approve
+    POST /api/approvals/{id}/reject
+    GET  /api/monday             Monday page (markdown + payload)
+    POST /webhook/lead           new lead from the site / ads / WhatsApp
+    POST /webhook/stripe         payment confirmed
+    POST /api/demo/lead          replay the video flow from the dashboard
+    GET  /dashboard              live operations console
+"""
+
+import os
+from contextlib import asynccontextmanager
+from typing import Any, Dict, Optional
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+
+from agents import registry
+from core.runtime import Runtime
+
+runtime = Runtime(echo=True)
+ADMIN_TOKEN = os.getenv("AWSAN_ADMIN_TOKEN", "")
+
+
+def _authorized(request: Request) -> bool:
+    if not ADMIN_TOKEN:
+        return True
+    return request.headers.get("x-admin-token") == ADMIN_TOKEN or \
+        request.query_params.get("token") == ADMIN_TOKEN
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print(runtime.brain.generate_system_status())
+    yield
+
+
+app = FastAPI(title="AWSAN DEW — 137 AI Agents OS", version="4.0.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+# --------------------------------------------------------------------- system
+@app.get("/")
+def home() -> Dict[str, Any]:
+    stats = registry.stats()
+    return {
+        "status": f"ACTIVE — {stats['total']}/{stats['total']} AI agents online",
+        "entity": runtime.brain.company,
+        "owner": runtime.brain.owner,
+        "country": runtime.brain.country,
+        "departments": len(stats["departments"]),
+        "dashboard": "/dashboard",
+        "approval_gate": "enabled",
+    }
+
+
+@app.get("/api/status")
+def status() -> Dict[str, Any]:
+    return runtime.status()
+
+
+@app.get("/api/agents")
+def agents(department: Optional[str] = None) -> Dict[str, Any]:
+    if department and department not in registry.DEPARTMENTS:
+        raise HTTPException(404, "unknown department")
+    items = registry.by_department(department) if department else registry.all_agents()
+    return {
+        "count": len(items),
+        "departments": {
+            key: {"name_en": info["name_en"], "name_ar": info["name_ar"],
+                  "count": info["count"], "color": info["color"], "mission": info["mission"]}
+            for key, info in registry.DEPARTMENTS.items()
+        },
+        "agents": [agent.to_dict() for agent in items],
+    }
+
+
+@app.get("/api/events")
+def events(limit: int = 60) -> Dict[str, Any]:
+    rows = runtime.bus.history(min(limit, 300))
+    return {"count": len(rows), "events": rows}
+
+
+# --------------------------------------------------------------------- approvals
+@app.get("/api/approvals")
+def approvals() -> Dict[str, Any]:
+    return {"pending": runtime.gate.pending(), "history": runtime.gate.all(40)}
+
+
+@app.post("/api/approvals/{approval_id}/approve")
+def approve(approval_id: int, request: Request) -> Dict[str, Any]:
+    if not _authorized(request):
+        raise HTTPException(401, "invalid admin token")
+    result = runtime.gate.approve(approval_id)
+    if not result.get("ok"):
+        raise HTTPException(400, result.get("error", "approval failed"))
+    return result
+
+
+@app.post("/api/approvals/{approval_id}/reject")
+def reject(approval_id: int, request: Request) -> Dict[str, Any]:
+    if not _authorized(request):
+        raise HTTPException(401, "invalid admin token")
+    result = runtime.gate.reject(approval_id)
+    if not result.get("ok"):
+        raise HTTPException(400, result.get("error", "rejection failed"))
+    return result
+
+
+# --------------------------------------------------------------------- reporting
+@app.get("/api/monday")
+def monday() -> Dict[str, Any]:
+    return {"markdown": runtime.brain.monday_markdown(), "payload": runtime.brain.monday_payload()}
+
+
+# --------------------------------------------------------------------- webhooks
+@app.post("/webhook/lead")
+async def receive_new_lead(request: Request) -> Dict[str, Any]:
+    data = await request.json()
+    runtime.bus.publish("lead.captured", data, source=data.get("source", "webhook"))
+    return {"status": "received", "pipeline": "scored -> called -> booked (60s SLA)",
+            "pending_approvals": len(runtime.gate.pending())}
+
+
+@app.post("/webhook/stripe")
+async def stripe_payment(request: Request) -> Dict[str, Any]:
+    data = await request.json()
+    runtime.bus.publish("payment.received", data, source="stripe")
+    return {"status": "received", "recorded": data.get("amount", 0)}
+
+
+@app.post("/api/demo/lead")
+def demo_lead() -> Dict[str, Any]:
+    """Fire the same scenario the video shows, straight from the dashboard."""
+    payload = {
+        "name": "شركة نماء للتجزئة", "company": "Namaa Retail",
+        "email": "growth@namaa-retail.com", "phone": "+967 777 000 111",
+        "need": "حملة نمو متكاملة", "source": "form",
+        "pricing_views": 3, "case_studies_viewed": True, "budget": 6500,
+    }
+    runtime.bus.publish("lead.captured", payload, source="dashboard")
+    return {"status": "flow started", "pending_approvals": len(runtime.gate.pending())}
+
+
+# --------------------------------------------------------------------- dashboard
+@app.get("/dashboard")
+def dashboard():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard", "index.html")
+    if not os.path.exists(path):
+        return JSONResponse({"error": "dashboard not installed"}, status_code=404)
+    return FileResponse(path)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")))

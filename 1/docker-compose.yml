@@ -1,0 +1,54 @@
+# ==============================================================================
+# PROJECT   : AWSAN DEW FOR MARKETING SERVICES - Cloud Deployment Stack
+# ENTITY    : AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق)
+# IP OWNER  : ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID.01010305468
+# PHONE     : 00967776633003 - 00967777852433 | EMAIL: AWSAN@AIDB.LOL
+# COPYRIGHT : © 2026 ENG.AWSAN ADEL ABDULBARI AHMED SULTAN. All Rights Reserved.
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  awsandew-brain:
+    build: .
+    container_name: awsandew_137_agents_os
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - ./databases:/app/databases
+      - ./knowledge_base:/app/knowledge_base
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/status')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - awsandew_network
+
+  n8n-orchestrator:
+    image: n8nio/n8n:latest
+    container_name: awsandew_n8n_engine
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=awsandew.com
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - NODE_ENV=production
+      - GENERIC_TIMEZONE=Asia/Aden
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/home/node/.n8n/workflows
+    networks:
+      - awsandew_network
+
+volumes:
+  n8n_data:
+
+networks:
+  awsandew_network:
+    driver: bridge

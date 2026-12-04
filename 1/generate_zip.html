@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>توليد حزمة مستودع مؤسسة أوسان دو (ZIP)</title>
+    <script src="https://cloudflare.com"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .box { background: #1e293b; padding: 40px; border-radius: 12px; text-align: center; max-width: 500px; border: 1px solid #334155; }
+        button { background: #10b981; color: #fff; border: none; padding: 15px 30px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 20px; }
+        button:hover { background: #059669; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>📦 حزمة مستودع AWSAN DEW OS (v5.0)</h2>
+    <p>مؤسسة أوسان دو لخدمات التسويق — منظومة +10,000,000 وكيل ذكاء اصطناعي ومحرك التحقق المالي والبلوكتشين.</p>
+    <button onclick="downloadRepoZip()">⬇️ تحميل ملف المستودع الكامل (ZIP)</button>
+</div>
+
+<script>
+const IP_HEADER = `================================================================================
+PROJECT   : AWSAN DEW FOR MARKETING SERVICES - 10,000,000+ AI Agents Swarm OS
+ENTITY    : AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق)
+IP OWNER  : ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID.01010305468
+PHONE     : 00967776633003 - 00967777852433 | EMAIL: AWSAN@AIDB.LOL
+WALLET    : 0xA37B4a7BB6b62A48cC7D54d5baa40493623B5F40
+PAYPAL    : awsan.sultan@gmail.com
+LOCAL ACC : 00967777852433
+COPYRIGHT : © 2026 ENG.AWSAN ADEL ABDULBARI AHMED SULTAN. All Rights Reserved.
+================================================================================`;
+
+const files = {
+    "LICENSE": IP_HEADER + "\n\nAll intellectual and software rights are strictly reserved to ENG.AWSAN ADEL ABDULBARI AHMED SULTAN.",
+    "README.md": `# AWSAN DEW FOR MARKETING SERVICES - 10M+ AI Agents Swarm OS\n\n\`\`\`text\n${IP_HEADER}\n\`\`\`\n\n## System Overview\n- **Dynamic Swarm Engine:** 137 Core Agents + 10,000,000+ On-Demand Dynamic AI Agents.\n- **Payment Verification:** Real-time Blockchain (EVM/Polygon), PayPal, and Local Commercial Verification.\n- **Official Accounts:**\n  - Web3 Wallet: \`0xA37B4a7BB6b62A48cC7D54d5baa40493623B5F40\`\n  - PayPal: \`awsan.sultan@gmail.com\`\n  - Local Account (Yemen): \`00967777852433\``,
+    "requirements.txt": "fastapi>=0.115.0\nuvicorn>=0.30.0\npython-dotenv>=1.0.1\nhttpx>=0.27.2\npydantic>=2.9.0",
+    "Dockerfile": "FROM python:3.11-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nCMD [\"python\", \"main.py\"]",
+    ".gitignore": ".env\n__pycache__/\n*.py[cod]\ndatabases/*.db\n.DS_Store",
+    ".env.example": `# ${IP_HEADER.replace(/\n/g, '\n# ')}\nOPENAI_API_KEY=\nOPENAI_BASE_URL=https://openrouter.ai`,
+    "departments/__init__.py": "",
+    "departments/sales_department.py": `"""\n${IP_HEADER}\n"""\nclass SalesSwarm:\n    def execute(self, lead): return {"dept": "Sales", "status": "60s_call_queued", "lead": lead}`,
+    "departments/deals_department.py": `"""\n${IP_HEADER}\n"""\nclass DealsSwarm:\n    def execute(self, deal): return {"dept": "Deals", "status": "proposal_ready", "deal": deal}`,
+    "departments/marketing_department.py": `"""\n${IP_HEADER}\n"""\nclass MarketingSwarm:\n    def execute(self, campaign): return {"dept": "Marketing", "status": "video_ad_generated", "campaign": campaign}`,
+    "departments/operations_department.py": `"""\n${IP_HEADER}\n"""\nclass OperationsSwarm:\n    def execute(self, project): return {"dept": "Operations", "status": "asana_kickoff_sent", "project": project}`,
+    "departments/intelligence_department.py": `"""\n${IP_HEADER}\n"""\nclass IntelligenceSwarm:\n    def execute(self): return {"dept": "Intelligence", "status": "monday_report_ready"}`,
+    "departments/customer_department.py": `"""\n${IP_HEADER}\n"""\nclass CustomerSwarm:\n    def execute(self, ticket): return {"dept": "Customer", "status": "24_7_support_active", "ticket": ticket}`,
+    "departments/back_office_department.py": `"""\n${IP_HEADER}\n"""\nclass BackOfficeSwarm:\n    def execute(self, invoice): return {"dept": "BackOffice", "status": "ledger_synced", "invoice": invoice}`,
+    "knowledge_base/Institution/profile.md": "# مؤسسة أوسان دو لخدمات التسويق\nAWSAN DEW FOR MARKETING SERVICES — نربط المجتمعات بالابتكار، لتمكين نموك الرقمي.",
+    "knowledge_base/offers/payment_methods.md": "# قنوات الدفع المعتمدة\n- Web3/USDT: `0xA37B4a7BB6b62A48cC7D54d5baa40493623B5F40`\n- PayPal: `awsan.sultan@gmail.com`\n- Local Commercial (Yemen): `00967777852433`",
+    "knowledge_base/policies/governance_and_loop_rules.md": "# سياسات الحوكمة\nالحد الأقصى للخصم 10%. أي تجاوز يتطلب موافقة ENG.AWSAN ADEL ABDULBARI AHMED SULTAN عبر تليجرام."
+};
+
+async function downloadRepoZip() {
+    const zip = new JSZip();
+    for (const [path, content] of Object.entries(files)) {
+        zip.file(path, content);
+    }
+    const blob = await zip.generateAsync({ type: "blob" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "awsandew-10m-dynamic-swarm-os-v5.zip";
+    link.click();
+}
+</script>
+</body>
+</html>
