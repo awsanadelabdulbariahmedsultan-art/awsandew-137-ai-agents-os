@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مؤسسة أوسان دو لخدمات التسويق | AWSAN DEW FOR MARKETING SERVICES</title>
+  <style>
+    :root { --primary: #0f172a; --accent: #2563eb; --gold: #f59e0b; --bg: #f8fafc; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: var(--bg); color: #1e293b; line-height: 1.7; }
+    header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; padding: 3.5rem 1.5rem; text-align: center; }
+    .badge { display: inline-block; background: rgba(245, 158, 11, 0.2); border: 1px solid var(--gold); color: #fcd34d; padding: 0.3rem 1rem; border-radius: 999px; font-size: 0.85rem; margin-bottom: 1rem; }
+    h1 { margin: 0.5rem 0; font-size: 2.2rem; }
+    .subtitle { max-width: 720px; margin: 1rem auto; color: #cbd5e1; font-size: 1.1rem; }
+    .container { max-width: 1050px; margin: 2rem auto; padding: 0 1.2rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
+    .card { background: #fff; border-radius: 14px; padding: 1.8rem; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border-top: 4px solid var(--accent); }
+    .form-box { background: #fff; border-radius: 16px; padding: 2.2rem; box-shadow: 0 10px 30px rgba(15,23,42,0.08); max-width: 650px; margin: 2rem auto; }
+    label { display: block; font-weight: 600; margin-bottom: 0.4rem; margin-top: 1rem; }
+    input, select, textarea { width: 100%; padding: 0.8rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+    button { width: 100%; margin-top: 1.5rem; padding: 1rem; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .payments { text-align: center; padding: 1.5rem; background: #e2e8f0; border-radius: 12px; margin-top: 2rem; font-size: 0.95rem; }
+    footer { text-align: center; padding: 2rem 1rem; background: var(--primary); color: #94a3b8; font-size: 0.85rem; margin-top: 3rem; }
+    #statusMsg { margin-top: 1rem; text-align: center; font-weight: bold; color: #059669; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="badge">🛡️ Blockchain Verified & Powered by 137 Autonomous AI Agents</div>
+    <h1>مؤسسة أوسان دو لخدمات التسويق</h1>
+    <div style="font-weight: bold; letter-spacing: 1px; color: #93c5fd;">AWSAN DEW FOR MARKETING SERVICES</div>
+    <p class="subtitle">نربط المجتمعات بالابتكار لتمكين نموك الرقمي — شركاؤك في تحليل وتطوير التطبيقات والانتشار العالمي المدعوم بالذكاء الاصطناعي.</p>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <div class="card">
+        <h3>🔍 تحليل ودعم التطبيقات</h3>
+        <p>حل المشكلات التقنية المعقدة وتحويل التطبيقات والمنصات الرقمية إلى تجارب سلسة ومربحة.</p>
+      </div>
+      <div class="card">
+        <h3>🚀 النمو والانتشار الذكي</h3>
+        <p>حملات تسويقية موجهة بالذكاء الاصطناعي عبر كافة المنصات العالمية لربط علامتك بجمهورك المستهدف.</p>
+      </div>
+      <div class="card">
+        <h3>🤖 الأتمتة وبناء المجتمعات</h3>
+        <p>أنظمة مبيعات وخدمة عملاء تعمل 24/7 مع توثيق العقود والمدفوعات عبر تقنيات Web3 والبلوكتشين.</p>
+      </div>
+    </div>
+
+    <div class="form-box">
+      <h2 style="text-align:center; margin-top:0;">ابدأ مشروعك الرقمي الآن</h2>
+      <p style="text-align:center; color:#64748b;">سيتواصل معك مستشارنا الذكي خلال أقل من 60 ثانية</p>
+      <form id="leadForm">
+        <label>الاسم الكامل / Full Name</label>
+        <input type="text" id="name" required placeholder="أدخل اسمك الكامل" />
+
+        <label>اسم الشركة أو التطبيق / Company or App Name</label>
+        <input type="text" id="company" required placeholder="اسم مشروعك أو متجرك" />
+
+        <label>رقم الهاتف (واتساب) / Phone Number</label>
+        <input type="tel" id="phone" required placeholder="+967 77x xxx xxx" />
+
+        <label>البريد الإلكتروني / Email</label>
+        <input type="email" id="email" required placeholder="name@company.com" />
+
+        <label>الخدمة المطلوبة / Required Service</label>
+        <select id="service">
+          <option value="Full AI Growth & Marketing">باقة النمو والتسويق الذكي المتكامل</option>
+          <option value="App Analysis & Tech Support">تحليل وتطوير وحل مشكلات التطبيقات</option>
+          <option value="AI Agents & n8n Automation">بناء نظام وكلاء ذكاء اصطناعي وأتمتة للشركات</option>
+        </select>
+
+        <label>تفاصيل إضافية / Project Details</label>
+        <textarea id="need" rows="3" placeholder="اشرح باختصار هدفك أو التحدي الذي تواجهه..."></textarea>
+
+        <button type="submit">إرسال الطلب الآن 🚀</button>
+        <div id="statusMsg"></div>
+      </form>
+    </div>
+
+    <div class="payments">
+      <strong>💳 ندعم كافة وسائل الدفع المحلية والعالمية في القارات السبع:</strong><br/>
+      الكريمي • جوالي • فلوسك • كاش • ميسر • تاب • Visa / Mastercard • Stripe • PayPal • Wise • Binance Pay (USDT)
+    </div>
+  </div>
+
+  <footer>
+    <strong>AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق)</strong><br/>
+    Copyright © 2026 ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID: 01010305468<br/>
+    Phone: 00967776633003 - 00967777852433 | Email: AWSAN@AIDB.LOL
+  </footer>
+
+  <script>
+    document.getElementById('leadForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = this.querySelector('button');
+      const statusMsg = document.getElementById('statusMsg');
+      btn.disabled = true;
+      btn.innerText = 'جاري الإرسال إلى النظام الذكي...';
+
+      const payload = {
+        name: document.getElementById('name').value,
+        company: document.getElementById('company').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        service: document.getElementById('service').value,
+        need: document.getElementById('need').value,
+        source: 'AWSAN_DEW_GLOBAL_LANDING_PAGE'
+      };
+
+      try {
+        await fetch('https://n8n-production-7ec3b467.up.railway.app/webhook/awsandew-new-lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        statusMsg.innerText = '✅ تم استلام طلبك بنجاح! سيتواصل معك فريق أوسان دو خلال لحظات.';
+        this.reset();
+      } catch (err) {
+        statusMsg.style.color = '#dc2626';
+        statusMsg.innerText = 'حدث خطأ في الاتصال، يرجى المحاولة مرة أخرى أو التواصل عبر واتساب.';
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'إرسال الطلب الآن 🚀';
+      }
+    });
+  </script>
+</body>
+</html>
