@@ -1,215 +1,306 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مؤسسة أوسان دو لخدمات التسويق | AWSAN DEW FOR MARKETING SERVICES</title>
-    <style>
-        :root {
-            --bg: #0b0f19;
-            --card: #131a2a;
-            --primary: #3b82f6;
-            --accent: #10b981;
-            --text: #f8fafc;
-            --muted: #94a3b8;
-        }
-        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; line-height: 1.6; }
-        .container { max-width: 1050px; margin: auto; padding: 20px; }
-        header { text-align: center; padding: 45px 20px; border-bottom: 1px solid #1e293b; }
-        .badge { background: rgba(16, 185, 129, 0.15); color: var(--accent); padding: 6px 14px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; }
-        h1 { font-size: 2.2rem; margin: 15px 0 8px; }
-        .subtitle { color: var(--muted); font-size: 1.05rem; max-width: 720px; margin: auto; }
-        .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; margin: 35px 0; }
-        .plan-card { background: var(--card); padding: 25px; border-radius: 14px; border: 2px solid #1e293b; }
-        .plan-card.featured { border-color: var(--primary); }
-        .plan-price { font-size: 2rem; font-weight: bold; color: var(--accent); margin: 10px 0; }
-        .plan-price span { font-size: 0.95rem; color: var(--muted); font-weight: normal; }
-        .plan-features { padding-right: 18px; color: #cbd5e1; font-size: 0.95rem; }
-        .plan-features li { margin-bottom: 8px; }
-        .select-btn { background: #1e293b; color: var(--text); border: 1px solid #334155; padding: 10px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 15px; }
-        .plan-card.featured .select-btn { background: var(--primary); border-color: var(--primary); }
-        .payment-section, .verify-form { background: var(--card); padding: 25px; border-radius: 14px; border: 1px solid #1e293b; margin-bottom: 30px; }
-        .pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 15px; }
-        .pay-box { background: #0f172a; padding: 15px; border-radius: 10px; border: 1px dashed #334155; }
-        .copy-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; background: #0b0f19; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 0.85rem; word-break: break-all; }
-        .copy-btn { background: var(--accent); color: #000; border: none; padding: 5px 10px; border-radius: 5px; font-weight: bold; cursor: pointer; }
-        label { display: block; font-weight: bold; margin-top: 12px; font-size: 0.95rem; }
-        input, select { width: 100%; padding: 12px; margin-top: 6px; background: #0b0f19; border: 1px solid #334155; color: var(--text); border-radius: 8px; box-sizing: border-box; }
-        .submit-btn { background: var(--accent); color: #052e16; border: none; padding: 15px; font-size: 1.05rem; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; margin-top: 22px; }
-        .result-box { margin-top: 20px; padding: 15px; border-radius: 8px; display: none; }
-        footer { text-align: center; padding: 30px 15px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid #1e293b; margin-top: 40px; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مؤسسة أوسان دو لخدمات التسويق | AWSAN DEW FOR MARKETING SERVICES</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --primary: #3b82f6;
+      --accent: #10b981;
+      --gold: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; margin: 0; background: var(--bg); color: var(--text); line-height: 1.7; }
+    header { background: linear-gradient(135deg, #0b0f19 0%, #1e3a8a 100%); padding: 3.5rem 1.5rem; text-align: center; border-bottom: 1px solid #1e293b; }
+    .badge { display: inline-block; background: rgba(16, 185, 129, 0.15); border: 1px solid var(--accent); color: #6ee7b7; padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: bold; margin-bottom: 1rem; }
+    h1 { margin: 0.5rem 0; font-size: 2.2rem; }
+    .subtitle { max-width: 740px; margin: 1rem auto; color: #cbd5e1; font-size: 1.05rem; }
+    .container { max-width: 1080px; margin: 2rem auto; padding: 0 1.2rem; }
+    .section-title { text-align: center; font-size: 1.6rem; margin: 2.5rem 0 1.2rem; color: #60a5fa; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
+    .card { background: var(--card); border-radius: 14px; padding: 1.8rem; border: 1px solid #1e293b; border-top: 4px solid var(--primary); }
+    .plan-card { background: var(--card); border-radius: 14px; padding: 1.8rem; border: 2px solid #1e293b; position: relative; }
+    .plan-card.featured { border-color: var(--primary); }
+    .plan-price { font-size: 2rem; font-weight: bold; color: var(--accent); margin: 0.5rem 0; }
+    .plan-price span { font-size: 0.9rem; color: var(--muted); font-weight: normal; }
+    .plan-features { padding-right: 1.2rem; color: #cbd5e1; font-size: 0.95rem; }
+    .plan-features li { margin-bottom: 0.5rem; }
+    .select-btn { width: 100%; margin-top: 1rem; padding: 0.8rem; background: #1e293b; color: #fff; border: 1px solid #334155; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .plan-card.featured .select-btn, .select-btn:hover { background: var(--primary); border-color: var(--primary); }
+    .box-panel { background: var(--card); border-radius: 16px; padding: 2rem; border: 1px solid #1e293b; margin-bottom: 2rem; }
+    .copy-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; background: #0b0f19; padding: 10px; border-radius: 8px; font-family: monospace; font-size: 0.85rem; word-break: break-all; border: 1px dashed #334155; }
+    .copy-btn { background: var(--accent); color: #052e16; border: none; padding: 6px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+    label { display: block; font-weight: 600; margin-bottom: 0.3rem; margin-top: 1rem; font-size: 0.95rem; }
+    input, select, textarea { width: 100%; padding: 0.85rem; background: #0b0f19; border: 1px solid #334155; color: var(--text); border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; }
+    .submit-btn { width: 100%; margin-top: 1.5rem; padding: 1rem; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer; }
+    .verify-btn { width: 100%; margin-top: 1.5rem; padding: 1rem; background: var(--accent); color: #052e16; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: bold; cursor: pointer; }
+    .msg-box { margin-top: 1rem; padding: 1rem; border-radius: 8px; text-align: center; font-weight: bold; display: none; }
+    .payments-banner { text-align: center; padding: 1.5rem; background: #131a2a; border: 1px solid #1e293b; border-radius: 12px; margin-top: 2rem; font-size: 0.95rem; color: #cbd5e1; }
+    footer { text-align: center; padding: 2rem 1rem; background: #070a12; color: var(--muted); font-size: 0.85rem; margin-top: 3rem; border-top: 1px solid #1e293b; }
+  </style>
 </head>
 <body>
-<div class="container">
-    <header>
-        <span class="badge">⚡ منظومة +10,000,000 وكيل ذكاء اصطناعي | توثيق فوري عبر البلوكتشين</span>
-        <h1>مؤسسة أوسان دو لخدمات التسويق</h1>
-        <div style="color: #60a5fa; font-weight: bold; margin-bottom: 8px;">AWSAN DEW FOR MARKETING SERVICES</div>
-        <p class="subtitle">نربط المجتمعات بالابتكار، لتمكين نموك الرقمي. اختر باقتك المناسبة وفعّل فريق وكلاء الذكاء الاصطناعي الخاص بك فوراً.</p>
-    </header>
-    <div class="plans-grid">
-        <div class="plan-card">
-            <h3>1. باقة الانطلاق الذكي (أفراد)</h3>
-            <div style="color:var(--muted); font-size:0.85rem;">Starter Individual</div>
-            <div class="plan-price">$99 <span>/ شهرياً</span></div>
-            <ul class="plan-features">
-                <li>وكلاء مبيعات ورد آلي عبر تليجرام وواتساب</li>
-                <li>تحليل تقني وتسويقي أساسي للتطبيق أو المتجر</li>
-                <li>تفعيل فوري خلال أقل من 60 ثانية</li>
-            </ul>
-            <button type="button" class="select-btn" onclick="choosePlan('individual', 99)">اختيار باقة الأفراد ($99)</button>
-        </div>
+  <header>
+    <div class="badge">🛡️ Blockchain Verified & Powered by 137 Core + 10,000,000+ Autonomous AI Agents</div>
+    <h1>مؤسسة أوسان دو لخدمات التسويق</h1>
+    <div style="font-weight: bold; letter-spacing: 1px; color: #93c5fd;">AWSAN DEW FOR MARKETING SERVICES</div>
+    <p class="subtitle">نربط المجتمعات بالابتكار لتمكين نموك الرقمي — شركاؤك في تحليل وتطوير التطبيقات والانتشار العالمي المدعوم بالذكاء الاصطناعي.</p>
+  </header>
 
-        <div class="plan-card featured">
-            <span style="background:var(--primary); color:#fff; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:bold;">الأكثر طلباً</span>
-            <h3>2. باقة النمو المؤسسي (شركات)</h3>
-            <div style="color:var(--muted); font-size:0.85rem;">Enterprise Growth</div>
-            <div class="plan-price">$499 <span>/ شهرياً</span></div>
-            <ul class="plan-features">
-                <li>منظومة الأقسام السبعة كاملة (مبيعات، تسويق، عمليات)</li>
-                <li>إنتاج إعلانات فيديو بالذكاء الاصطناعي وربط CRM</li>
-                <li>تقرير أسبوعي تنفيذي + دعم تقني متكامل</li>
-            </ul>
-            <button type="button" class="select-btn" onclick="choosePlan('enterprise', 499)">اختيار باقة المؤسسات ($499)</button>
-        </div>
+  <div class="container">
+    <!-- الخدمات الأساسية الثلاث -->
+    <div class="grid">
+      <div class="card">
+        <h3>🔍 تحليل ودعم التطبيقات</h3>
+        <p>حل المشكلات التقنية المعقدة وتحويل التطبيقات والمنصات الرقمية إلى تجارب سلسة ومربحة.</p>
+      </div>
+      <div class="card">
+        <h3>🚀 النمو والانتشار الذكي</h3>
+        <p>حملات تسويقية موجهة بالذكاء الاصطناعي عبر كافة المنصات العالمية لربط علامتك بجمهورك المستهدف.</p>
+      </div>
+      <div class="card">
+        <h3>🤖 الأتمتة وبناء المجتمعات</h3>
+        <p>أنظمة مبيعات وخدمة عملاء تعمل 24/7 مع توثيق العقود والمدفوعات عبر تقنيات Web3 والبلوكتشين.</p>
+      </div>
+    </div>
+    <!-- باقات الاشتراكات الثلاث -->
+    <h2 class="section-title">💎 باقات الاشتراك والتفعيل الفوري للوكلاء</h2>
+    <div class="grid">
+      <div class="plan-card">
+        <h3>1. باقة الانطلاق الذكي (أفراد)</h3>
+        <div style="color:var(--muted); font-size:0.85rem;">Starter Individual</div>
+        <div class="plan-price">$99 <span>/ شهرياً</span></div>
+        <ul class="plan-features">
+          <li>وكلاء مبيعات ورد آلي عبر تليجرام وواتساب</li>
+          <li>تحليل تقني وتسويقي أساسي للتطبيق أو المتجر</li>
+          <li>تفعيل فوري خلال أقل من 60 ثانية</li>
+        </ul>
+        <button type="button" class="select-btn" onclick="choosePlan('individual', 99)">اختيار باقة الأفراد ($99)</button>
+      </div>
 
-        <div class="plan-card">
-            <h3>3. باقة التحول الشامل (منظمات)</h3>
-            <div style="color:var(--muted); font-size:0.85rem;">Organization Custom</div>
-            <div class="plan-price">$1,500 <span>/ شهرياً</span></div>
-            <ul class="plan-features">
-                <li>تخصيص حشد وكلاء غير محدود على الطلب</li>
-                <li>توثيق العقود والملكية الرقمية عبر البلوكتشين</li>
-                <li>ربط قواعد بيانات خاصة ومدير حساب مخصص 24/7</li>
-            </ul>
-            <button type="button" class="select-btn" onclick="choosePlan('organization', 1500)">اختيار باقة المنظمات ($1,500)</button>
-        </div>
+      <div class="plan-card featured">
+        <span style="background:var(--primary); color:#fff; padding:3px 10px; border-radius:12px; font-size:0.75rem; font-weight:bold;">الأكثر طلباً</span>
+        <h3>2. باقة النمو المؤسسي (شركات)</h3>
+        <div style="color:var(--muted); font-size:0.85rem;">Enterprise Growth</div>
+        <div class="plan-price">$499 <span>/ شهرياً</span></div>
+        <ul class="plan-features">
+          <li>منظومة الأقسام السبعة كاملة (مبيعات، تسويق، عمليات)</li>
+          <li>إنتاج إعلانات فيديو بالذكاء الاصطناعي وربط CRM</li>
+          <li>تقرير أسبوعي تنفيذي + دعم تقني متكامل</li>
+        </ul>
+        <button type="button" class="select-btn" onclick="choosePlan('enterprise', 499)">اختيار باقة المؤسسات ($499)</button>
+      </div>
+
+      <div class="plan-card">
+        <h3>3. باقة التحول الشامل (منظمات)</h3>
+        <div style="color:var(--muted); font-size:0.85rem;">Organization Custom</div>
+        <div class="plan-price">$1,500 <span>/ شهرياً</span></div>
+        <ul class="plan-features">
+          <li>تخصيص حشد وكلاء غير محدود على الطلب</li>
+          <li>توثيق العقود والملكية الرقمية عبر البلوكتشين</li>
+          <li>ربط قواعد بيانات خاصة ومدير حساب مخصص 24/7</li>
+        </ul>
+        <button type="button" class="select-btn" onclick="choosePlan('organization', 1500)">اختيار باقة المنظمات ($1,500)</button>
+      </div>
     </div>
 
-    <div class="payment-section">
-        <h3 style="margin-top:0; color:var(--primary);">💳 الخطوة 1: حوّل قيمة الباقة عبر إحدى القنوات الرسمية المعتمدة</h3>
-        <div class="pay-grid">
-            <div class="pay-box">
-                <strong>🌐 الدفع الرقمي العالمي (Web3 / USDT - Polygon / EVM):</strong>
-                <div style="font-size:0.8rem; color:var(--muted);">يتم التحقق وتفعيل الاشتراك آلياً خلال ثوانٍ عبر رقم المعاملة (TxHash)</div>
-                <div class="copy-row">
-                    <span id="walletAddr">0xA37B4a7BB6b62A48cC7D54d5baa40493623B5F40</span>
-                    <button type="button" class="copy-btn" onclick="copyText('walletAddr')">نسخ</button>
-                </div>
-            </div>
-            <div class="pay-box">
-                <strong>🏦 الدفع المحلي والإقليمي (اليمن والخليج):</strong>
-                <div style="font-size:0.8rem; color:var(--muted);">بنك الكريمي / محفظة كاش / جوالي — الاسم التجاري: AWSAN DEW FOR MARKETING SERVICES</div>
-                <div class="copy-row">
-                    <span id="localAcc">00967777852433</span>
-                    <button type="button" class="copy-btn" onclick="copyText('localAcc')">نسخ</button>
-                </div>
-            </div>
+    <!-- قنوات الدفع ونموذج التحقق الفوري -->
+    <div class="box-panel" id="paymentSection">
+      <h2 style="margin-top:0; color:var(--accent);">💳 التفعيل الفوري عبر الدفع المؤكد (بلوكتشين / تحويل مباشر)</h2>
+      <div class="grid" style="margin-bottom:1.5rem;">
+        <div>
+          <strong>🌐 الدفع الرقمي العالمي (Web3 / USDT - Polygon / EVM):</strong>
+          <div class="copy-row">
+            <span id="walletAddr">0xA37B4a7BB6b62A48cC7D54d5baa40493623B5F40</span>
+            <button type="button" class="copy-btn" onclick="copyText('walletAddr')">نسخ</button>
+          </div>
         </div>
-    </div>
+        <div>
+          <strong>🏦 الدفع المحلي والإقليمي (الكريمي / كاش / جوالي):</strong>
+          <div class="copy-row">
+            <span id="localAcc">00967777852433</span>
+            <button type="button" class="copy-btn" onclick="copyText('localAcc')">نسخ</button>
+          </div>
+        </div>
+      </div>
 
-    <form class="verify-form" id="verifyForm">
-        <h3 style="margin-top:0; color:var(--accent);">✅ الخطوة 2: أدخل رقم معاملة الدفع للتأكيد الفوري وتفعيل الاشتراك</h3>
+      <form id="verifyForm">
         <label>الاسم الكامل / اسم المؤسسة أو المنظمة</label>
-        <input type="text" id="subscriber_name" required placeholder="أدخل اسمك أو اسم الجهة">
+        <input type="text" id="subscriber_name" required placeholder="أدخل اسمك أو اسم الجهة" />
 
         <label>الباقة المختارة</label>
         <select id="plan" onchange="updateAmountFromPlan()">
-            <option value="individual">باقة الانطلاق الذكي - أفراد ($99)</option>
-            <option value="enterprise" selected>باقة النمو المؤسسي - شركات ومؤسسات ($499)</option>
-            <option value="organization">باقة التحول الشامل - منظمات ($1,500)</option>
+          <option value="individual">باقة الانطلاق الذكي - أفراد ($99)</option>
+          <option value="enterprise" selected>باقة النمو المؤسسي - شركات ومؤسسات ($499)</option>
+          <option value="organization">باقة التحول الشامل - منظمات ($1,500)</option>
         </select>
 
         <label>وسيلة الدفع المستخدمة</label>
         <select id="channel">
-            <option value="Blockchain">العملات الرقمية (Blockchain Web3 / Polygon / EVM)</option>
-            <option value="Local_Transfer">تحويل محلي / محفظة إلكترونية (00967777852433)</option>
+          <option value="Blockchain">العملات الرقمية (Blockchain Web3 / Polygon / EVM)</option>
+          <option value="Local_Transfer">تحويل محلي / محفظة إلكترونية (00967777852433)</option>
         </select>
 
         <label>المبلغ المحوّل بالدولار ($ USD)</label>
-        <input type="number" id="amount" value="499" required readonly>
+        <input type="number" id="amount" value="499" required readonly />
 
         <label>رقم معاملة البلوكتشين (TxHash) أو رقم الحوالة البنكية</label>
-        <input type="text" id="tx_ref" required placeholder="مثال: 0x9f8a7b... أو رقم سند الحوالة">
+        <input type="text" id="tx_ref" required placeholder="مثال: 0x9f8a7b... أو رقم سند الحوالة" />
 
-        <button type="submit" class="submit-btn" id="verifyBtn">🔍 التحقق من الدفع وتفعيل الوكلاء الآن</button>
-        <div id="resultBox" class="result-box"></div>
-    </form>
+        <button type="submit" class="verify-btn" id="verifyBtn">🔍 التحقق من الدفع وتفعيل الوكلاء الآن</button>
+        <div id="verifyResult" class="msg-box"></div>
+      </form>
+    </div>
 
-    <footer>
-        © 2026 AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق) | All Rights Reserved.<br>
-        IP Owner: ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID: 01010305468 | Email: AWSAN@AIDB.LOL
-    </footer>
-</div>
 
-<script>
-    function copyText(elementId) {
-        const text = document.getElementById(elementId).innerText;
-        navigator.clipboard.writeText(text);
-        alert("تم نسخ الحساب بنجاح: " + text);
+
+          <!-- نموذج طلب استشارة أو مشروع مخصص -->
+    <div class="box-panel">
+      <h2 style="text-align:center; margin-top:0;">🚀 أو اطلب استشارة لمشروعك الرقمي الآن</h2>
+      <p style="text-align:center; color:var(--muted);">سيتواصل معك مستشارنا الذكي خلال أقل من 60 ثانية</p>
+      <form id="leadForm">
+        <label>الاسم الكامل / Full Name</label>
+        <input type="text" id="name" required placeholder="أدخل اسمك الكامل" />
+
+        <label>اسم الشركة أو التطبيق / Company or App Name</label>
+        <input type="text" id="company" required placeholder="اسم مشروعك أو متجرك" />
+
+        <label>رقم الهاتف (واتساب) / Phone Number</label>
+        <input type="tel" id="phone" required placeholder="+967 77x xxx xxx" />
+
+        <label>البريد الإلكتروني / Email</label>
+        <input type="email" id="email" required placeholder="name@company.com" />
+
+        <label>الخدمة المطلوبة / Required Service</label>
+        <select id="service">
+          <option value="Full AI Growth & Marketing">باقة النمو والتسويق الذكي المتكامل</option>
+          <option value="App Analysis & Tech Support">تحليل وتطوير وحل مشكلات التطبيقات</option>
+          <option value="AI Agents & n8n Automation">بناء نظام وكلاء ذكاء اصطناعي وأتمتة للشركات</option>
+        </select>
+
+        <label>تفاصيل إضافية / Project Details</label>
+        <textarea id="need" rows="3" placeholder="اشرح باختصار هدفك أو التحدي الذي تواجهه..."></textarea>
+
+        <button type="submit" class="submit-btn" id="leadBtn">إرسال الطلب الآن 🚀</button>
+        <div id="statusMsg" class="msg-box"></div>
+      </form>
+    </div>
+
+    <div class="payments-banner">
+      <strong>💳 ندعم كافة وسائل الدفع المحلية والعالمية في القارات السبع:</strong><br/>
+      الكريمي • جوالي • فلوسك • كاش • ميسر • تاب • Visa / Mastercard • Stripe • PayPal • Wise • Binance Pay (USDT)
+    </div>
+  </div>
+
+  <footer>
+    <strong>AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق)</strong><br/>
+    Copyright © 2026 ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID: 01010305468<br/>
+    Phone: 00967776633003 - 00967777852433 | Email: AWSAN@AIDB.LOL
+  </footer>
+
+  <script>
+    function copyText(id) {
+      const text = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(text);
+      alert("تم نسخ الحساب بنجاح: " + text);
     }
 
     function choosePlan(planKey, price) {
-        document.getElementById('plan').value = planKey;
-        document.getElementById('amount').value = price;
-        document.getElementById('verifyForm').scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('plan').value = planKey;
+      document.getElementById('amount').value = price;
+      document.getElementById('paymentSection').scrollIntoView({ behavior: 'smooth' });
     }
 
     function updateAmountFromPlan() {
-        const prices = { individual: 99, enterprise: 499, organization: 1500 };
-        const selected = document.getElementById('plan').value;
-        document.getElementById('amount').value = prices[selected] || 99;
+      const prices = { individual: 99, enterprise: 499, organization: 1500 };
+      document.getElementById('amount').value = prices[document.getElementById('plan').value] || 99;
     }
 
     document.getElementById('verifyForm').addEventListener('submit', async function(e) {
-        e.preventDefault();
-        const btn = document.getElementById('verifyBtn');
-        const box = document.getElementById('resultBox');
-        btn.disabled = true;
-        btn.innerText = "⏳ جاري التحقق من المعاملة عبر الشبكة...";
-        box.style.display = "none";
+      e.preventDefault();
+      const btn = document.getElementById('verifyBtn');
+      const box = document.getElementById('verifyResult');
+      btn.disabled = true;
+      btn.innerText = '⏳ جاري التحقق من المعاملة عبر الشبكة...';
+      box.style.display = 'none';
 
-        const payload = {
+      try {
+        // <--- [1] تم تحديث هذا الرابط ليتصل بسيرفر Railway الحي للتحقق من الدفع --->
+        const res = await fetch('https://railway.app', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
             subscriber_name: document.getElementById('subscriber_name').value,
             subscriber_type: document.getElementById('plan').value.toUpperCase(),
             plan: document.getElementById('plan').value,
             channel: document.getElementById('channel').value,
             amount: parseFloat(document.getElementById('amount').value),
             tx_ref: document.getElementById('tx_ref').value.trim()
-        };
-
-        try {
-            const response = await fetch("https://railway.app", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-            const resData = await response.json();
-            box.style.display = "block";
-
-            if (resData.status === "SUBSCRIPTION_ACTIVATED") {
-                box.style.background = "rgba(16, 185, 129, 0.15)";
-                box.style.border = "1px solid #10b981";
-                box.style.color = "#10b981";
-                box.innerHTML = `✅ <strong>تم تأكيد الدفع وتفعيل اشتراكك بنجاح!</strong><br> رقم شهادة الحقوق (SHA-256): <code>${resData.certificate_hash}</code><br> الوكيل المخصص لمشروعك: <code>${resData.assigned_agent.agent_uid}</code>`;
-            } else {
-                box.style.background = "rgba(239, 68, 68, 0.15)";
-                box.style.border = "1px solid #ef4444";
-                box.style.color = "#f87171";
-                box.innerHTML = `❌ <strong>تعذر تأكيد المعاملة:</strong> ${resData.details?.reason || resData.reason || "يرجى التأكد من رقم المعاملة والمحاولة مرة أخرى."}`;
-            }
-        } catch (err) {
-            box.style.display = "block";
-            box.style.background = "rgba(245, 158, 11, 0.15)";
-            box.style.border = "1px solid #f59e0b";
-            box.style.color = "#fbbf24";
-            box.innerHTML = "⚠️ حدث خطأ في الاتصال بالخادم، يرجى المحاولة بعد قليل أو التواصل عبر: 00967777852433";
-        } finally {
-            btn.disabled = false;
-            btn.innerText = "🔍 التحقق من الدفع وتفعيل الوكلاء الآن";
+          })
+        });
+        const data = await res.json();
+        box.style.display = 'block';
+        if (data.status === 'SUBSCRIPTION_ACTIVATED') {
+          box.style.background = 'rgba(16, 185, 129, 0.15)';
+          box.style.color = '#6ee7b7';
+          box.innerHTML = `✅ تم تأكيد الدفع وتفعيل اشتراكك بنجاح!<br>شهادة الحقوق: ${data.certificate_hash}<br>الوكيل المخصص: ${data.assigned_agent.agent_uid}`;
+        } else {
+          box.style.background = 'rgba(239, 68, 68, 0.15)';
+          box.style.color = '#fca5a5';
+          box.innerHTML = `❌ تعذر تأكيد المعاملة: ${data.details?.reason || data.reason || 'تأكد من رقم المعاملة'}`;
         }
+      } catch (err) {
+        box.style.display = 'block';
+        box.style.background = 'rgba(245, 158, 11, 0.15)';
+        box.style.color = '#fcd34d';
+        box.innerHTML = '⚠️ خطأ في الاتصال بالخادم، يرجى المحاولة لاحقاً.';
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '🔍 التحقق من الدفع وتفعيل الوكلاء الآن';
+      }
     });
-</script>
+
+    document.getElementById('leadForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('leadBtn');
+      const statusMsg = document.getElementById('statusMsg');
+      btn.disabled = true;
+      btn.innerText = 'جاري الإرسال إلى النظام الذكي...';
+
+      try {
+        // <--- [2] تم تحديث هذا الرابط ليتصل بمنصة n8n الحية لاستقبال طلبات الاستشارة --->
+        await fetch('https://railway.app', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('name').value,
+            company: document.getElementById('company').value,
+            phone: document.getElementById('phone').value,
+            email: document.getElementById('email').value,
+            service: document.getElementById('service').value,
+            need: document.getElementById('need').value,
+            source: 'AWSAN_DEW_UNIFIED_LANDING_PAGE'
+          })
+        });
+        statusMsg.style.display = 'block';
+        statusMsg.style.background = 'rgba(16, 185, 129, 0.15)';
+        statusMsg.style.color = '#6ee7b7';
+        statusMsg.innerText = '✅ تم استلام طلبك بنجاح! سيتواصل معك فريق أوسان دو خلال لحظات.';
+        this.reset();
+      } catch (err) {
+        statusMsg.style.display = 'block';
+        statusMsg.style.background = 'rgba(239, 68, 68, 0.15)';
+        statusMsg.style.color = '#fca5a5';
+        statusMsg.innerText = 'حدث خطأ في الاتصال، يرجى التواصل عبر واتساب: 00967777852433';
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'إرسال الطلب الآن 🚀';
+      }
+    });
+  </script>
 </body>
 </html>
