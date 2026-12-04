@@ -230,7 +230,7 @@
 
       try {
         // <--- [1] تم تحديث هذا الرابط ليتصل بسيرفر Railway الحي للتحقق من الدفع --->
-        const res = await fetch('https://railway.app', {
+        const res = await fetch('https://awsandew-137-ai-agents-os-production.up.railway.app/webhook/verify-payment', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -273,7 +273,7 @@
 
       try {
         // <--- [2] تم تحديث هذا الرابط ليتصل بمنصة n8n الحية لاستقبال طلبات الاستشارة --->
-        await fetch('https://railway.app', {
+        await fetch('https://n8n-production-7ec3b467.up.railway.app/webhook/awsandew-new-lead', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
