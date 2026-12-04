@@ -1,0 +1,49 @@
+{
+  "name": "AWSAN DEW - Meta Ads & Global Payments to Brain OS",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "awsandew-meta-leads",
+        "options": {}
+      },
+      "name": "Meta Lead Ads Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        240,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://awsandew-137-ai-agents-os-production.up.railway.app/webhook/lead",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {}
+      },
+      "name": "Send to AWSAN DEW 137 Agents",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        520,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Meta Lead Ads Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send to AWSAN DEW 137 Agents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
