@@ -25,6 +25,7 @@ class PaymentVerificationEngine:
         self.official_wallet = "0xA37B4a7BB6b62A48cC7D54d5baa40493623B5F40".lower()
         self.official_paypal = "awsan.sultan@gmail.com".lower()
         self.official_local_acc = "00967777852433"
+        self.default_rpc = os.getenv("POLYGON_RPC_URL", "https://publicnode.com")
         self._init_ledger()
 
     def _init_ledger(self):
@@ -49,8 +50,9 @@ class PaymentVerificationEngine:
             cur = conn.execute("SELECT 1 FROM verified_payments WHERE tx_reference = ?", (tx_ref,))
             return cur.fetchone() is not None
 
-    def verify_evm_blockchain_tx(self, tx_hash: str, expected_amount_usd: float, rpc_url: str = "https://polygon-rpc.com") -> Dict[str, Any]:
+    def verify_evm_blockchain_tx(self, tx_hash: str, expected_amount_usd: float, rpc_url: str = None) -> Dict[str, Any]:
         """خوارزمية التحقق المباشر من معاملة البلوكتشين عبر عقدة RPC"""
+        target_rpc = rpc_url or self.default_rpc
         if self._is_tx_already_used(tx_hash):
             return {"verified": False, "reason": "Transaction hash already used (Duplicate rejected)"}
 
@@ -62,7 +64,11 @@ class PaymentVerificationEngine:
         }).encode("utf-8")
 
         try:
-            req = urllib.request.Request(rpc_url, data=payload, headers={"Content-Type": "application/json"})
+            req = urllib.request.Request(
+                target_rpc,
+                data=payload,
+                headers={"Content-Type": "application/json", "User-Agent": "AwsanDewOS/4.0"}
+            )
             with urllib.request.urlopen(req, timeout=10) as resp:
                 result = json.loads(resp.read().decode()).get("result")
 
@@ -73,7 +79,6 @@ class PaymentVerificationEngine:
             to_address = (result.get("to") or "").lower()
             logs_str = json.dumps(result.get("logs", [])).lower()
 
-            # التحقق من نجاح المعاملة ومطابقة عنوان محفظتك الرسمية
             wallet_matched = (to_address == self.official_wallet) or (self.official_wallet[2:] in logs_str)
 
             if status_ok and wallet_matched:
@@ -102,10 +107,8 @@ class PaymentVerificationEngine:
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (tx_ref, subscriber_name, subscriber_type, channel, amount_usd, fee_usd, cert_hash, datetime.utcnow().isoformat()))
 
-        # توليد وكيل مخصص لخدمة المشترك فوراً
         agent = self.brain.spawn_dynamic_agent(department="Operations", task_id=tx_ref[:10])
 
-        # إرسال إشعار فوري مؤكّد إلى حسابك في تليجرام
         alert_msg = (
             f"💰 [CONFIRMED REVENUE - {self.brain.company}]\n"
             f"Subscriber: {subscriber_name} ({subscriber_type})\n"
