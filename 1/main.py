@@ -1,7 +1,7 @@
 """
 ================================================================================
 PROJECT   : AWSAN DEW FOR MARKETING SERVICES - 137 AI Agents Operating System
-MODULE    : API + operations dashboard server
+MODULE    : API + operations dashboard server (Global Multi-Gateway Edition)
 ENTITY    : AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق)
 IP OWNER  : ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID.01010305468
 PHONE     : 00967776633003 - 00967777852433 | EMAIL: AWSAN@AIDB.LOL
@@ -16,8 +16,12 @@ Endpoints
     POST /api/approvals/{id}/approve
     POST /api/approvals/{id}/reject
     GET  /api/monday             Monday page (markdown + payload)
+    GET  /api/paypal-config      PayPal public client_id + mode
+    GET  /api/payment-methods    135+ countries across 7 continents payment matrix
     POST /webhook/lead           new lead from the site / ads / WhatsApp
     POST /webhook/stripe         payment confirmed
+    POST /webhook/paypal         verify PayPal order & activate
+    POST /webhook/gateway        unified webhook for global gateways
     POST /webhook/verify-payment verify blockchain/local transfer & activate
     POST /api/demo/lead          replay the video flow from the dashboard
     GET  /dashboard              live operations console
@@ -78,12 +82,60 @@ EVM_RPC_ENV_VARS: List[Tuple[str, str]] = [
     ("BNB Smart Chain", "BSC_RPC_URL"),
 ]
 
+GLOBAL_PAYMENT_MATRIX: Dict[str, Dict[str, Any]] = {
+    "web3_global": {
+        "region": "Global (190+ Countries)",
+        "methods": ["Polygon (USDT/USDC/POL)", "Ethereum", "Base", "Arbitrum", "Optimism", "BNB Smart Chain", "Binance Pay"],
+        "env_keys": ["POLYGON_RPC_URL", "BINANCE_PAY_API_KEY"],
+    },
+    "middle_east_yemen": {
+        "region": "Middle East & North Africa (20+ Countries)",
+        "methods": ["Floosak (Yemen)", "Kuraimi Bank", "Jawali", "Cash", "OneCash", "Mada (KSA)", "STC Pay", "Moyasar", "Tap Payments", "PayTabs", "Fawry / InstaPay (Egypt)"],
+        "env_keys": ["TAP_SECRET_KEY", "MOYASAR_API_KEY", "PAYTABS_SERVER_KEY"],
+    },
+    "north_america": {
+        "region": "North America (US, Canada, Mexico)",
+        "methods": ["Stripe", "PayPal", "Apple Pay", "Google Pay", "ACH", "Interac (CA)", "SPEI / OXXO (MX)"],
+        "env_keys": ["STRIPE_API_KEY", "PAYPAL_CLIENT_ID"],
+    },
+    "europe": {
+        "region": "Europe (40+ Countries)",
+        "methods": ["SEPA Instant", "Stripe EU", "PayPal", "Adyen", "Klarna", "iDEAL (NL)", "Bancontact (BE)", "BLIK (PL)"],
+        "env_keys": ["STRIPE_API_KEY", "ADYEN_API_KEY", "PAYPAL_CLIENT_ID"],
+    },
+    "asia_pacific": {
+        "region": "Asia-Pacific (30+ Countries)",
+        "methods": ["Razorpay & UPI (India)", "Alipay", "WeChat Pay", "GrabPay (SEA)", "PayPay (Japan)", "Wise"],
+        "env_keys": ["RAZORPAY_KEY_ID", "WISE_API_TOKEN"],
+    },
+    "africa": {
+        "region": "Africa (25+ Countries)",
+        "methods": ["Flutterwave", "Paystack", "M-Pesa (Kenya/Tanzania)", "MTN MoMo", "Chipper Cash"],
+        "env_keys": ["FLUTTERWAVE_SECRET_KEY", "PAYSTACK_SECRET_KEY"],
+    },
+    "south_america": {
+        "region": "South America (12+ Countries)",
+        "methods": ["PIX (Brazil)", "Mercado Pago", "dLocal", "Boleto"],
+        "env_keys": ["MERCADOPAGO_ACCESS_TOKEN", "DLOCAL_API_KEY"],
+    },
+    "oceania": {
+        "region": "Oceania (Australia & New Zealand)",
+        "methods": ["Stripe AU/NZ", "PayID", "BECS", "POLi"],
+        "env_keys": ["STRIPE_API_KEY", "PAYPAL_CLIENT_ID"],
+    },
+}
+
 
 def _authorized(request: Request) -> bool:
     if not ADMIN_TOKEN:
         return True
     return request.headers.get("x-admin-token") == ADMIN_TOKEN or \
         request.query_params.get("token") == ADMIN_TOKEN
+
+
+def _paypal_base_url() -> str:
+    mode = os.getenv("PAYPAL_MODE", "sandbox").strip().lower()
+    return "https://api-m.paypal.com" if mode == "live" else "https://api-m.sandbox.paypal.com"
 
 
 @asynccontextmanager
@@ -114,6 +166,31 @@ def home() -> Dict[str, Any]:
 @app.get("/api/status")
 def status() -> Dict[str, Any]:
     return runtime.status()
+
+
+@app.get("/api/paypal-config")
+def paypal_config() -> Dict[str, Any]:
+    return {
+        "client_id": os.getenv("PAYPAL_CLIENT_ID", "").strip(),
+        "mode": os.getenv("PAYPAL_MODE", "sandbox").strip().lower(),
+    }
+
+
+@app.get("/api/payment-methods")
+def payment_methods() -> Dict[str, Any]:
+    regions: Dict[str, Any] = {}
+    for code, cfg in GLOBAL_PAYMENT_MATRIX.items():
+        configured = [k for k in cfg["env_keys"] if os.getenv(k, "").strip()]
+        regions[code] = {
+            "region": cfg["region"],
+            "methods": cfg["methods"],
+            "status": "automated_ready" if configured else "manual_review_or_pending_keys",
+            "active_keys": configured,
+        }
+    return {
+        "coverage": "135+ countries across 7 continents",
+        "regions": regions,
+    }
 
 
 @app.get("/api/agents")
@@ -186,6 +263,98 @@ async def stripe_payment(request: Request) -> Dict[str, Any]:
     return {"status": "received", "recorded": data.get("amount", 0)}
 
 
+@app.post("/webhook/gateway")
+async def global_gateway_webhook(request: Request) -> Dict[str, Any]:
+    """Unified webhook for global gateways (Tap, Moyasar, Razorpay, Flutterwave, Mercado Pago, Binance Pay)."""
+    data = await request.json()
+    gateway = data.get("gateway", "Global_Gateway")
+    tx_ref = str(data.get("tx_ref") or data.get("id") or "").strip()
+    amount = float(data.get("amount", 0))
+    if not tx_ref or amount <= 0:
+        return {"status": "REJECTED", "reason": "Missing tx_ref or invalid amount"}
+
+    if payment_engine._is_tx_already_used(tx_ref):
+        return {"status": "REJECTED", "reason": "Transaction already processed (Duplicate rejected)"}
+
+    result = payment_engine.activate_verified_subscription(
+        subscriber_name=data.get("subscriber_name", "Global Customer"),
+        subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
+        tx_ref=tx_ref,
+        channel=gateway,
+        amount_usd=amount,
+    )
+    if isinstance(result, dict) and result.get("status") == "SUBSCRIPTION_ACTIVATED":
+        runtime.bus.publish("payment.received", {
+            "subscriber": data.get("subscriber_name", "Global Customer"),
+            "amount": amount,
+            "tx_ref": tx_ref,
+            "chain": gateway,
+        }, source=gateway)
+    return result
+
+
+@app.post("/webhook/paypal")
+async def verify_paypal(request: Request) -> Dict[str, Any]:
+    data = await request.json()
+    order_id = data.get("order_id", "").strip()
+    if not order_id:
+        return {"status": "REJECTED", "reason": "Missing PayPal order_id"}
+
+    client_id = os.getenv("PAYPAL_CLIENT_ID", "").strip()
+    client_secret = os.getenv("PAYPAL_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        return {"status": "REJECTED", "reason": "PayPal API credentials not configured on server"}
+
+    if payment_engine._is_tx_already_used(order_id):
+        return {"status": "REJECTED", "reason": "PayPal order already used (Duplicate rejected)"}
+
+    try:
+        base_url = _paypal_base_url()
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            auth_res = await client.post(
+                f"{base_url}/v1/oauth2/token",
+                auth=(client_id, client_secret),
+                data={"grant_type": "client_credentials"},
+            )
+            if auth_res.status_code != 200:
+                return {"status": "REJECTED", "reason": "PayPal authentication failed"}
+            access_token = auth_res.json().get("access_token", "")
+
+            order_res = await client.get(
+                f"{base_url}/v2/checkout/orders/{order_id}",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+            if order_res.status_code != 200:
+                return {"status": "REJECTED", "reason": "PayPal order not found"}
+            order_data = order_res.json()
+
+        if order_data.get("status") != "COMPLETED":
+            return {"status": "REJECTED", "reason": f"PayPal order status is {order_data.get('status')}"}
+
+        purchase_units = order_data.get("purchase_units", [])
+        paid_amount = float(purchase_units[0]["amount"]["value"]) if purchase_units else float(data.get("amount", 0))
+        mode = os.getenv("PAYPAL_MODE", "sandbox").strip().lower()
+        channel_name = f"PayPal ({mode})"
+
+        result = payment_engine.activate_verified_subscription(
+            subscriber_name=data.get("subscriber_name", "PayPal Customer"),
+            subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
+            tx_ref=order_id,
+            channel=channel_name,
+            amount_usd=paid_amount,
+        )
+        if isinstance(result, dict) and result.get("status") == "SUBSCRIPTION_ACTIVATED":
+            runtime.bus.publish("payment.received", {
+                "subscriber": data.get("subscriber_name", "PayPal Customer"),
+                "amount": paid_amount,
+                "tx_ref": order_id,
+                "chain": channel_name,
+            }, source=channel_name)
+        return result
+    except Exception as exc:
+        return {"status": "REJECTED", "reason": f"PayPal verification error: {str(exc)}"}
+
+
 @app.post("/webhook/verify-payment")
 async def verify_payment(request: Request) -> Dict[str, Any]:
     data = await request.json()
@@ -193,7 +362,11 @@ async def verify_payment(request: Request) -> Dict[str, Any]:
         tx_ref = data.get("tx_ref", "").strip()
         amount = float(data.get("amount", 0))
         channel = data.get("channel", "Blockchain")
+        subscriber_name = data.get("subscriber_name", "").strip() or "Customer"
         verified_chain = channel
+
+        if not tx_ref:
+            return {"status": "REJECTED", "reason": "Missing transaction reference"}
 
         if channel == "Blockchain":
             rpc_candidates: List[Tuple[str, Optional[str]]] = [
@@ -216,9 +389,32 @@ async def verify_payment(request: Request) -> Dict[str, Any]:
 
             if not verified_ok:
                 return {"status": "REJECTED", "reason": last_reason}
+        else:
+            # Local wallets (Floosak, Kuraimi, Jawali, etc.) require manual confirmation via Telegram/Dashboard
+            if payment_engine._is_tx_already_used(tx_ref):
+                return {"status": "REJECTED", "reason": "Reference already submitted (Duplicate rejected)"}
+
+            runtime.brain._send_telegram_alert(
+                f"🧾 [طلب تأكيد تحويل محلي]\n"
+                f"العميل: {subscriber_name}\n"
+                f"القناة: {channel}\n"
+                f"المبلغ: ${amount:.2f}\n"
+                f"رقم السند/الحوالة: {tx_ref}\n"
+                f"يرجى مطابقة الحوالة في تطبيقك ثم اعتمادها من /dashboard"
+            )
+            runtime.bus.publish("payment.pending_review", {
+                "subscriber": subscriber_name,
+                "channel": channel,
+                "amount": amount,
+                "tx_ref": tx_ref,
+            }, source=channel)
+            return {
+                "status": "PENDING_MANUAL_REVIEW",
+                "reason": "تم استلام رقم الحوالة وإرساله للمراجعة الفورية عبر تيليجرام، سيتم التفعيل فور المطابقة.",
+            }
 
         result = payment_engine.activate_verified_subscription(
-            subscriber_name=data.get("subscriber_name", ""),
+            subscriber_name=subscriber_name,
             subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
             tx_ref=tx_ref,
             channel=verified_chain,
@@ -226,7 +422,7 @@ async def verify_payment(request: Request) -> Dict[str, Any]:
         )
         if isinstance(result, dict) and result.get("status") == "SUBSCRIPTION_ACTIVATED":
             runtime.bus.publish("payment.received", {
-                "subscriber": data.get("subscriber_name", ""),
+                "subscriber": subscriber_name,
                 "amount": amount,
                 "tx_ref": tx_ref,
                 "chain": verified_chain,
