@@ -181,19 +181,28 @@ async def stripe_payment(request: Request) -> Dict[str, Any]:
 async def verify_payment(request: Request) -> Dict[str, Any]:
     data = await request.json()
     try:
+        tx_ref = data.get("tx_ref", "").strip()
+        amount = float(data.get("amount", 0))
+        channel = data.get("channel", "Blockchain")
+
+        if channel == "Blockchain":
+            check = payment_engine.verify_evm_blockchain_tx(tx_ref, amount)
+            if not check.get("verified"):
+                return {"status": "REJECTED", "reason": check.get("reason", "Unverified transaction")}
+
         result = payment_engine.activate_verified_subscription(
             subscriber_name=data.get("subscriber_name", ""),
             subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
-            tx_ref=data.get("tx_ref", ""),
-            channel=data.get("channel", "Blockchain"),
-            amount_usd=float(data.get("amount", 0)),
+            tx_ref=tx_ref,
+            channel=channel,
+            amount_usd=amount,
         )
         if isinstance(result, dict) and result.get("status") == "SUBSCRIPTION_ACTIVATED":
             runtime.bus.publish("payment.received", {
                 "subscriber": data.get("subscriber_name", ""),
-                "amount": float(data.get("amount", 0)),
-                "tx_ref": data.get("tx_ref", ""),
-            }, source=data.get("channel", "verify-payment"))
+                "amount": amount,
+                "tx_ref": tx_ref,
+            }, source=channel)
         return result
     except Exception as exc:
         return {"status": "REJECTED", "reason": str(exc)}
