@@ -18,6 +18,7 @@ Endpoints
     GET  /api/monday             Monday page (markdown + payload)
     POST /webhook/lead           new lead from the site / ads / WhatsApp
     POST /webhook/stripe         payment confirmed
+    POST /webhook/verify-payment verify blockchain/local transfer & activate
     POST /api/demo/lead          replay the video flow from the dashboard
     GET  /dashboard              live operations console
 """
@@ -32,8 +33,10 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from agents import registry
 from core.runtime import Runtime
+from payment_verifier import PaymentVerificationEngine
 
 runtime = Runtime(echo=True)
+payment_engine = PaymentVerificationEngine(runtime.brain)
 ADMIN_TOKEN = os.getenv("AWSAN_ADMIN_TOKEN", "")
 
 
@@ -142,6 +145,18 @@ async def stripe_payment(request: Request) -> Dict[str, Any]:
     data = await request.json()
     runtime.bus.publish("payment.received", data, source="stripe")
     return {"status": "received", "recorded": data.get("amount", 0)}
+
+
+@app.post("/webhook/verify-payment")
+async def verify_payment(request: Request) -> Dict[str, Any]:
+    data = await request.json()
+    return payment_engine.activate_verified_subscription(
+        subscriber_name=data.get("subscriber_name", ""),
+        subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
+        tx_ref=data.get("tx_ref", ""),
+        channel=data.get("channel", "Blockchain"),
+        amount_usd=float(data.get("amount", 0)),
+    )
 
 
 @app.post("/api/demo/lead")
