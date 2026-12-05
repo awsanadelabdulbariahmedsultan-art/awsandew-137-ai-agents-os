@@ -25,7 +25,7 @@ Endpoints
 
 import os
 from contextlib import asynccontextmanager
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -68,6 +68,15 @@ if not hasattr(runtime.brain, "_send_telegram_alert"):
 
 payment_engine = PaymentVerificationEngine(runtime.brain)
 ADMIN_TOKEN = os.getenv("AWSAN_ADMIN_TOKEN", "")
+
+EVM_RPC_ENV_VARS: List[Tuple[str, str]] = [
+    ("Polygon", "POLYGON_RPC_URL"),
+    ("Ethereum", "ETH_RPC_URL"),
+    ("Base", "BASE_RPC_URL"),
+    ("Arbitrum", "ARB_RPC_URL"),
+    ("Optimism", "OP_RPC_URL"),
+    ("BNB Smart Chain", "BSC_RPC_URL"),
+]
 
 
 def _authorized(request: Request) -> bool:
@@ -184,17 +193,35 @@ async def verify_payment(request: Request) -> Dict[str, Any]:
         tx_ref = data.get("tx_ref", "").strip()
         amount = float(data.get("amount", 0))
         channel = data.get("channel", "Blockchain")
+        verified_chain = channel
 
         if channel == "Blockchain":
-            check = payment_engine.verify_evm_blockchain_tx(tx_ref, amount)
-            if not check.get("verified"):
-                return {"status": "REJECTED", "reason": check.get("reason", "Unverified transaction")}
+            rpc_candidates: List[Tuple[str, Optional[str]]] = [
+                (name, os.getenv(var, "").strip())
+                for name, var in EVM_RPC_ENV_VARS
+                if os.getenv(var, "").strip()
+            ] or [("Polygon", None)]
+
+            verified_ok = False
+            last_reason = "Unverified transaction"
+            for chain_name, rpc_url in rpc_candidates:
+                check = payment_engine.verify_evm_blockchain_tx(tx_ref, amount, rpc_url=rpc_url)
+                if check.get("verified"):
+                    verified_ok = True
+                    verified_chain = f"Blockchain ({chain_name})"
+                    break
+                last_reason = check.get("reason", last_reason)
+                if "already used" in last_reason.lower():
+                    break
+
+            if not verified_ok:
+                return {"status": "REJECTED", "reason": last_reason}
 
         result = payment_engine.activate_verified_subscription(
             subscriber_name=data.get("subscriber_name", ""),
             subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
             tx_ref=tx_ref,
-            channel=channel,
+            channel=verified_chain,
             amount_usd=amount,
         )
         if isinstance(result, dict) and result.get("status") == "SUBSCRIPTION_ACTIVATED":
@@ -202,7 +229,8 @@ async def verify_payment(request: Request) -> Dict[str, Any]:
                 "subscriber": data.get("subscriber_name", ""),
                 "amount": amount,
                 "tx_ref": tx_ref,
-            }, source=channel)
+                "chain": verified_chain,
+            }, source=verified_chain)
         return result
     except Exception as exc:
         return {"status": "REJECTED", "reason": str(exc)}
