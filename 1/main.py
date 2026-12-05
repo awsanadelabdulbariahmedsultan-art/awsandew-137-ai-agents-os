@@ -36,6 +36,14 @@ from core.runtime import Runtime
 from payment_verifier import PaymentVerificationEngine
 
 runtime = Runtime(echo=True)
+
+if not hasattr(runtime.brain, "spawn_dynamic_agent"):
+    def _spawn_dynamic_agent(department: str = "Operations", task_id: str = "") -> Dict[str, Any]:
+        ops_agents = registry.by_department("operations")
+        agent_uid = ops_agents[0].code if ops_agents else f"OPS-{task_id[:8]}"
+        return {"agent_uid": agent_uid, "department": department, "task_id": task_id}
+    runtime.brain.spawn_dynamic_agent = _spawn_dynamic_agent
+
 payment_engine = PaymentVerificationEngine(runtime.brain)
 ADMIN_TOKEN = os.getenv("AWSAN_ADMIN_TOKEN", "")
 
@@ -150,13 +158,23 @@ async def stripe_payment(request: Request) -> Dict[str, Any]:
 @app.post("/webhook/verify-payment")
 async def verify_payment(request: Request) -> Dict[str, Any]:
     data = await request.json()
-    return payment_engine.activate_verified_subscription(
-        subscriber_name=data.get("subscriber_name", ""),
-        subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
-        tx_ref=data.get("tx_ref", ""),
-        channel=data.get("channel", "Blockchain"),
-        amount_usd=float(data.get("amount", 0)),
-    )
+    try:
+        result = payment_engine.activate_verified_subscription(
+            subscriber_name=data.get("subscriber_name", ""),
+            subscriber_type=data.get("subscriber_type", "ENTERPRISE"),
+            tx_ref=data.get("tx_ref", ""),
+            channel=data.get("channel", "Blockchain"),
+            amount_usd=float(data.get("amount", 0)),
+        )
+        if isinstance(result, dict) and result.get("status") == "SUBSCRIPTION_ACTIVATED":
+            runtime.bus.publish("payment.received", {
+                "subscriber": data.get("subscriber_name", ""),
+                "amount": float(data.get("amount", 0)),
+                "tx_ref": data.get("tx_ref", ""),
+            }, source=data.get("channel", "verify-payment"))
+        return result
+    except Exception as exc:
+        return {"status": "REJECTED", "reason": str(exc)}
 
 
 @app.post("/api/demo/lead")
