@@ -40,7 +40,11 @@ runtime = Runtime(echo=True)
 if not hasattr(runtime.brain, "spawn_dynamic_agent"):
     def _spawn_dynamic_agent(department: str = "Operations", task_id: str = "") -> Dict[str, Any]:
         ops_agents = registry.by_department("operations")
-        agent_uid = ops_agents[0].code if ops_agents else f"OPS-{task_id[:8]}"
+        agent_uid = (
+            getattr(ops_agents[0], "id", None)
+            or getattr(ops_agents[0], "name", None)
+            or f"OPS-{task_id[:8]}"
+        ) if ops_agents else f"OPS-{task_id[:8]}"
         return {"agent_uid": agent_uid, "department": department, "task_id": task_id}
     runtime.brain.spawn_dynamic_agent = _spawn_dynamic_agent
 
