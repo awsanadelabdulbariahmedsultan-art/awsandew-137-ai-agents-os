@@ -27,6 +27,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import Any, Dict, Optional
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -47,6 +48,23 @@ if not hasattr(runtime.brain, "spawn_dynamic_agent"):
         ) if ops_agents else f"OPS-{task_id[:8]}"
         return {"agent_uid": agent_uid, "department": department, "task_id": task_id}
     runtime.brain.spawn_dynamic_agent = _spawn_dynamic_agent
+
+if not hasattr(runtime.brain, "_send_telegram_alert"):
+    def _send_telegram_alert(message: str) -> None:
+        token = os.getenv("TELEGRAM_BOT_TOKEN", "")
+        chat_id = os.getenv("TELEGRAM_CHAT_ID", "")
+        if token and chat_id:
+            try:
+                httpx.post(
+                    f"https://api.telegram.org/bot{token}/sendMessage",
+                    json={"chat_id": chat_id, "text": message},
+                    timeout=5.0,
+                )
+            except Exception as exc:
+                print(f"[TELEGRAM ALERT ERROR] {exc}")
+        else:
+            print(f"[TELEGRAM ALERT] {message}")
+    runtime.brain._send_telegram_alert = _send_telegram_alert
 
 payment_engine = PaymentVerificationEngine(runtime.brain)
 ADMIN_TOKEN = os.getenv("AWSAN_ADMIN_TOKEN", "")
