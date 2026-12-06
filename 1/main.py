@@ -1,14 +1,14 @@
 """
 ================================================================================
 PROJECT   : AWSAN DEW FOR MARKETING SERVICES - 137 AI Agents Operating System
-MODULE    : API + operations dashboard server (Global Multi-Gateway Edition)
+MODULE    : API + operations dashboard server (Global Multi-Gateway + Supabase)
 ENTITY    : AWSAN DEW FOR MARKETING SERVICES (مؤسسة أوسان دو لخدمات التسويق)
 IP OWNER  : ENG.AWSAN ADEL ABDULBARI AHMED SULTAN | YEMEN | ID.01010305468
 PHONE     : 00967776633003 - 00967777852433 | EMAIL: AWSAN@AIDB.LOL
 COPYRIGHT : © 2026 ENG.AWSAN ADEL ABDULBARI AHMED SULTAN. All Rights Reserved.
 ================================================================================
 Endpoints
-    GET  /                       health + owner
+    GET  /                       health + owner + supabase status
     GET  /api/status             agents, departments, pending approvals
     GET  /api/agents             full roster (?department=sales)
     GET  /api/events             event stream (?limit=50)
@@ -39,6 +39,18 @@ from fastapi.responses import FileResponse, JSONResponse
 from agents import registry
 from core.runtime import Runtime
 from payment_verifier import PaymentVerificationEngine
+
+try:
+    from supabase_client import log_agent_run, save_lead, save_payment
+except ImportError:
+    def save_lead(*args, **kwargs):  # type: ignore[misc]
+        return None
+
+    def save_payment(*args, **kwargs):  # type: ignore[misc]
+        return None
+
+    def log_agent_run(*args, **kwargs):  # type: ignore[misc]
+        return None
 
 runtime = Runtime(echo=True)
 
@@ -152,6 +164,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 @app.get("/")
 def home() -> Dict[str, Any]:
     stats = registry.stats()
+    sb_ready = bool(os.getenv("SUPABASE_URL", "").strip() and os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip())
     return {
         "status": f"ACTIVE — {stats['total']}/{stats['total']} AI agents online",
         "entity": runtime.brain.company,
@@ -160,6 +173,7 @@ def home() -> Dict[str, Any]:
         "departments": len(stats["departments"]),
         "dashboard": "/dashboard",
         "approval_gate": "enabled",
+        "supabase": "connected" if sb_ready else "not_configured",
     }
 
 
@@ -228,6 +242,7 @@ def approve(approval_id: int, request: Request) -> Dict[str, Any]:
     result = runtime.gate.approve(approval_id)
     if not result.get("ok"):
         raise HTTPException(400, result.get("error", "approval failed"))
+    log_agent_run(f"APPROVAL-{approval_id}", "approval_gate", "approved", str(result))
     return result
 
 
@@ -238,6 +253,7 @@ def reject(approval_id: int, request: Request) -> Dict[str, Any]:
     result = runtime.gate.reject(approval_id)
     if not result.get("ok"):
         raise HTTPException(400, result.get("error", "rejection failed"))
+    log_agent_run(f"APPROVAL-{approval_id}", "approval_gate", "rejected", str(result))
     return result
 
 
@@ -252,6 +268,15 @@ def monday() -> Dict[str, Any]:
 async def receive_new_lead(request: Request) -> Dict[str, Any]:
     data = await request.json()
     runtime.bus.publish("lead.captured", data, source=data.get("source", "webhook"))
+    save_lead(
+        name=str(data.get("name", "")),
+        email=str(data.get("email", "")),
+        phone=str(data.get("phone", "")),
+        service=str(data.get("service") or data.get("need") or ""),
+        source=str(data.get("source", "webhook")),
+        notes=str(data.get("notes") or data.get("company") or ""),
+    )
+    log_agent_run("LEAD-INTAKE", "lead.captured", "completed", f"Lead from {data.get('source', 'webhook')}")
     return {"status": "received", "pipeline": "scored -> called -> booked (60s SLA)",
             "pending_approvals": len(runtime.gate.pending())}
 
@@ -260,6 +285,15 @@ async def receive_new_lead(request: Request) -> Dict[str, Any]:
 async def stripe_payment(request: Request) -> Dict[str, Any]:
     data = await request.json()
     runtime.bus.publish("payment.received", data, source="stripe")
+    tx_ref = str(data.get("tx_ref") or data.get("id") or f"stripe-{id(data)}")
+    save_payment(
+        gateway="stripe",
+        tx_reference=tx_ref,
+        amount_usd=float(data.get("amount", 0)),
+        payer_contact=str(data.get("subscriber_name") or data.get("email") or "Stripe Customer"),
+        status="verified",
+        raw_payload=data,
+    )
     return {"status": "received", "recorded": data.get("amount", 0)}
 
 
@@ -290,6 +324,15 @@ async def global_gateway_webhook(request: Request) -> Dict[str, Any]:
             "tx_ref": tx_ref,
             "chain": gateway,
         }, source=gateway)
+        save_payment(
+            gateway=gateway,
+            tx_reference=tx_ref,
+            amount_usd=amount,
+            payer_contact=str(data.get("subscriber_name", "Global Customer")),
+            plan_name=str(data.get("subscriber_type", "ENTERPRISE")),
+            status="verified",
+            raw_payload=data,
+        )
     return result
 
 
@@ -350,6 +393,15 @@ async def verify_paypal(request: Request) -> Dict[str, Any]:
                 "tx_ref": order_id,
                 "chain": channel_name,
             }, source=channel_name)
+            save_payment(
+                gateway=channel_name,
+                tx_reference=order_id,
+                amount_usd=paid_amount,
+                payer_contact=str(data.get("subscriber_name", "PayPal Customer")),
+                plan_name=str(data.get("subscriber_type", "ENTERPRISE")),
+                status="verified",
+                raw_payload=order_data,
+            )
         return result
     except Exception as exc:
         return {"status": "REJECTED", "reason": f"PayPal verification error: {str(exc)}"}
@@ -408,6 +460,15 @@ async def verify_payment(request: Request) -> Dict[str, Any]:
                 "amount": amount,
                 "tx_ref": tx_ref,
             }, source=channel)
+            save_payment(
+                gateway=channel,
+                tx_reference=tx_ref,
+                amount_usd=amount,
+                payer_contact=subscriber_name,
+                plan_name=str(data.get("subscriber_type", "ENTERPRISE")),
+                status="pending_manual_review",
+                raw_payload=data,
+            )
             return {
                 "status": "PENDING_MANUAL_REVIEW",
                 "reason": "تم استلام رقم الحوالة وإرساله للمراجعة الفورية عبر تيليجرام، سيتم التفعيل فور المطابقة.",
@@ -427,6 +488,15 @@ async def verify_payment(request: Request) -> Dict[str, Any]:
                 "tx_ref": tx_ref,
                 "chain": verified_chain,
             }, source=verified_chain)
+            save_payment(
+                gateway=verified_chain,
+                tx_reference=tx_ref,
+                amount_usd=amount,
+                payer_contact=subscriber_name,
+                plan_name=str(data.get("subscriber_type", "ENTERPRISE")),
+                status="verified",
+                raw_payload=data,
+            )
         return result
     except Exception as exc:
         return {"status": "REJECTED", "reason": str(exc)}
